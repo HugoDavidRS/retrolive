@@ -1,12 +1,17 @@
 import cookie from '@fastify/cookie';
+import websocket from '@fastify/websocket';
 import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify';
 import type { ScryptOptions } from 'node:crypto';
 import { z, ZodError } from 'zod';
 import { authRoutes, SESSION_COOKIE } from './auth/routes.js';
 import { SessionStore } from './auth/sessions.js';
+import { BoardRepo } from './boards/repo.js';
+import { boardRoutes } from './boards/routes.js';
+import { BoardService } from './boards/service.js';
 import type { Db } from './db.js';
 import { DomainError } from './errors.js';
-import { TokenBucket } from './rate-limit.js';
+import { Hub, MAX_MESSAGE_BYTES } from './realtime/hub.js';
+import { TokenBucket } from './realtime/rate-limit.js';
 
 export interface AppOptions {
   db: Db;
@@ -31,10 +36,19 @@ const SECURITY_HEADERS = {
     "script-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
 };
 
+declare module 'fastify' {
+  interface FastifyInstance {
+    hub: Hub;
+  }
+}
+
 export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
   const app = Fastify({ logger: opts.logger ?? false, bodyLimit: 16 * 1024, trustProxy: true });
   const now = opts.now ?? (() => new Date());
   const sessions = new SessionStore(opts.db, now);
+  const boards = new BoardService(new BoardRepo(opts.db), now);
+  const hub = new Hub(boards, app.log);
+  app.decorate('hub', hub);
 
   await app.register(cookie);
 
@@ -46,6 +60,7 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
   sessions.purgeExpired();
   const purge = setInterval(() => sessions.purgeExpired(), 3_600_000);
   purge.unref();
+  await app.register(websocket, { options: { maxPayload: MAX_MESSAGE_BYTES } });
 
   const sameOrigin = (req: FastifyRequest) => {
     const origin = req.headers.origin;
@@ -58,10 +73,11 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
     }
   };
 
-  // Defensa contra CSRF: lo que cambia datos solo se acepta desde el propio sitio.
+  // Defensa contra CSRF y contra que otra página abra el WebSocket con la cookie del usuario.
   app.addHook('onRequest', async (req, reply) => {
     const unsafe = req.method !== 'GET' && req.method !== 'HEAD' && req.method !== 'OPTIONS';
-    if (unsafe && !sameOrigin(req)) {
+    const upgrade = req.headers.upgrade?.toLowerCase() === 'websocket';
+    if ((unsafe || upgrade) && !sameOrigin(req)) {
       return reply.code(403).send({ code: 'forbidden', message: 'Origen no permitido' });
     }
   });
@@ -111,11 +127,24 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
     secureCookies: opts.secureCookies ?? false,
     ...(opts.passwordParams ? { passwordParams: opts.passwordParams } : {}),
   });
+  await app.register(boardRoutes, { boards, hub });
 
   app.get('/api/health', async () => ({ ok: true }));
 
+  app.get('/ws/boards/:id', { websocket: true }, (socket, req) => {
+    const { id } = req.params as { id: string };
+    if (!req.user) return socket.close(4401, 'Sin sesión');
+    try {
+      hub.connect(socket, req.user, id);
+    } catch (err) {
+      socket.close(4404, err instanceof DomainError ? err.message : 'Error');
+    }
+  });
+
+  hub.start();
   app.addHook('onClose', async () => {
     clearInterval(purge);
+    hub.stop();
   });
   return app;
 }
