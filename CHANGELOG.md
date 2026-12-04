@@ -11,6 +11,11 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 - Dependabot para npm, Actions y Docker.
 - README con GIF, capturas, arquitectura y notas de seguridad; script `npm run demo` que las regenera.
 
+### Corregido
+
+- Registros simultáneos con el mismo correo ahora responden 409 en vez de 500.
+- Las pruebas e2e generan correos únicos con `randomUUID` para no chocar entre workers.
+
 ## [0.3.0] - 2026-12-04
 
 ### Agregado
