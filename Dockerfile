@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # 1) Compila el frontend (Vite) y el servidor (TypeScript).
-FROM node:22-bookworm-slim AS build
+FROM node:26-bookworm-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
@@ -9,13 +9,13 @@ COPY . .
 RUN npm run build
 
 # 2) Solo dependencias de producción (todas en JavaScript; SQLite viene con Node).
-FROM node:22-bookworm-slim AS deps
+FROM node:26-bookworm-slim AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 
 # 3) Imagen final: sin compiladores, sin código fuente y con usuario sin privilegios.
-FROM node:22-bookworm-slim
+FROM node:26-bookworm-slim
 ENV NODE_ENV=production PORT=3000 DATABASE_FILE=/data/retrolive.db
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
