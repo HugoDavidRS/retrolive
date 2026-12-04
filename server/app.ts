@@ -1,7 +1,9 @@
 import cookie from '@fastify/cookie';
+import fastifyStatic from '@fastify/static';
 import websocket from '@fastify/websocket';
 import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify';
 import type { ScryptOptions } from 'node:crypto';
+import { existsSync } from 'node:fs';
 import { z, ZodError } from 'zod';
 import { authRoutes, SESSION_COOKIE } from './auth/routes.js';
 import { SessionStore } from './auth/sessions.js';
@@ -15,6 +17,8 @@ import { TokenBucket } from './realtime/rate-limit.js';
 
 export interface AppOptions {
   db: Db;
+  /** Carpeta con el frontend compilado; si no existe, solo se sirve la API. */
+  webRoot?: string;
   secureCookies?: boolean;
   /** Orígenes extra permitidos además del propio host (por ejemplo, el servidor de Vite). */
   allowedOrigins?: string[];
@@ -140,6 +144,17 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
       socket.close(4404, err instanceof DomainError ? err.message : 'Error');
     }
   });
+
+  if (opts.webRoot && existsSync(opts.webRoot)) {
+    await app.register(fastifyStatic, { root: opts.webRoot, wildcard: false });
+    // Rutas del frontend (SPA): todo lo que no es API ni archivo devuelve index.html.
+    app.setNotFoundHandler((req, reply) => {
+      if (req.method === 'GET' && !req.url.startsWith('/api/') && !req.url.startsWith('/ws/')) {
+        return reply.sendFile('index.html');
+      }
+      return reply.code(404).send({ code: 'not-found', message: 'Ruta no encontrada' });
+    });
+  }
 
   hub.start();
   app.addHook('onClose', async () => {
