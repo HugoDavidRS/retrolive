@@ -1,0 +1,15 @@
+services:
+  retrolive:
+    build: .
+    image: retrolive:local
+    ports:
+      - '3000:3000'
+    environment:
+      # Pon "true" si lo sirves detrás de HTTPS.
+      SECURE_COOKIES: 'false'
+    volumes:
+      - retrolive-data:/data
+    restart: unless-stopped
+
+volumes:
+  retrolive-data:
