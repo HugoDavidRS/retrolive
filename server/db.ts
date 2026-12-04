@@ -36,6 +36,42 @@ const MIGRATIONS: string[] = [
   );
   CREATE INDEX sessions_user ON sessions(user_id);
   `,
+  `
+  CREATE TABLE boards (
+    id             TEXT PRIMARY KEY,
+    title          TEXT NOT NULL,
+    facilitator_id TEXT NOT NULL REFERENCES users(id),
+    invite_code    TEXT NOT NULL UNIQUE,
+    phase          TEXT NOT NULL DEFAULT 'write'
+                   CHECK (phase IN ('write', 'vote', 'discuss', 'closed')),
+    votes_per_user INTEGER NOT NULL DEFAULT 5 CHECK (votes_per_user BETWEEN 1 AND 10),
+    timer_ends_at  TEXT,
+    created_at     TEXT NOT NULL
+  );
+  CREATE TABLE members (
+    board_id  TEXT NOT NULL REFERENCES boards(id) ON DELETE CASCADE,
+    user_id   TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    joined_at TEXT NOT NULL,
+    PRIMARY KEY (board_id, user_id)
+  );
+  CREATE TABLE cards (
+    id         TEXT PRIMARY KEY,
+    board_id   TEXT NOT NULL REFERENCES boards(id) ON DELETE CASCADE,
+    author_id  TEXT NOT NULL REFERENCES users(id),
+    col        TEXT NOT NULL CHECK (col IN ('went-well', 'to-improve', 'actions')),
+    text       TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+  CREATE INDEX cards_board ON cards(board_id, created_at);
+  CREATE TABLE votes (
+    card_id  TEXT NOT NULL REFERENCES cards(id) ON DELETE CASCADE,
+    user_id  TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    board_id TEXT NOT NULL REFERENCES boards(id) ON DELETE CASCADE,
+    PRIMARY KEY (card_id, user_id)
+  );
+  CREATE INDEX votes_board_user ON votes(board_id, user_id);
+  `,
 ];
 
 export function openDb(file: string): Db {
