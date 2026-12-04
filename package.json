@@ -1,6 +1,6 @@
 {
   "name": "retrolive",
-  "version": "0.3.0",
+  "version": "1.0.0",
   "private": true,
   "description": "Tablero de retrospectivas en tiempo real con WebSockets",
   "license": "MIT",

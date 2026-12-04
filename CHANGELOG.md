@@ -2,6 +2,15 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones con [SemVer](https://semver.org/lang/es/).
 
+## [1.0.0] - 2026-12-04
+
+### Agregado
+
+- Imagen Docker multietapa (usuario sin privilegios, `HEALTHCHECK`, volumen para los datos) y `docker compose up`.
+- CI en GitHub Actions: tipos, lint, Prettier, pruebas con cobertura, build, e2e con Playwright y prueba de la imagen Docker.
+- Dependabot para npm, Actions y Docker.
+- README con GIF, capturas, arquitectura y notas de seguridad; script `npm run demo` que las regenera.
+
 ## [0.3.0] - 2026-12-04
 
 ### Agregado
@@ -28,6 +37,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 - Registro, inicio y cierre de sesión con scrypt y sesiones opacas en cookie `HttpOnly`.
 - Protección CSRF por `Origin`, cabeceras de seguridad y límite de intentos por IP.
 
+[1.0.0]: https://github.com/HugoDavidRS/retrolive/releases/tag/v1.0.0
 [0.3.0]: https://github.com/HugoDavidRS/retrolive/releases/tag/v0.3.0
 [0.2.0]: https://github.com/HugoDavidRS/retrolive/releases/tag/v0.2.0
 [0.1.0]: https://github.com/HugoDavidRS/retrolive/releases/tag/v0.1.0

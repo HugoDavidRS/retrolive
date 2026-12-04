@@ -1,6 +1,5 @@
 import { expect, type Browser, type Page } from '@playwright/test';
-
-let n = 0;
+import { randomUUID } from 'node:crypto';
 
 /** Abre una ventana nueva (contexto aislado, con su propia cookie) y crea una cuenta. */
 export async function person(browser: Browser, name: string): Promise<Page> {
@@ -9,7 +8,8 @@ export async function person(browser: Browser, name: string): Promise<Page> {
   await page.goto('/');
   await page.getByRole('button', { name: '¿No tienes cuenta? Regístrate' }).click();
   await page.getByLabel('Nombre').fill(name);
-  await page.getByLabel('Correo').fill(`${name.toLowerCase()}.${Date.now()}.${++n}@ejemplo.com`);
+  // UUID: varias pruebas corren en paralelo y Date.now() puede repetirse entre workers.
+  await page.getByLabel('Correo').fill(`${name.toLowerCase()}.${randomUUID()}@ejemplo.com`);
   await page.getByLabel('Contraseña').fill('contraseña-segura');
   await page.getByRole('button', { name: 'Crear cuenta' }).click();
   await expect(page.getByRole('heading', { name: 'Nueva retrospectiva' })).toBeVisible();
