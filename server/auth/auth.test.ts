@@ -46,6 +46,18 @@ describe('registro e inicio de sesión', () => {
     expect(again.json().code).toBe('conflict');
   });
 
+  it('si llegan registros simultáneos con el mismo correo, uno gana y los demás reciben 409', async () => {
+    ({ app } = await testApp({ authBurst: 100 }));
+    const payload = { name: 'Ana', email: 'ana@ejemplo.com', password: 'una-contraseña' };
+    const results = await Promise.all(
+      Array.from({ length: 8 }, () =>
+        app.inject({ method: 'POST', url: '/api/auth/register', payload }),
+      ),
+    );
+    const codes = results.map((r) => r.statusCode).sort();
+    expect(codes).toEqual([201, 409, 409, 409, 409, 409, 409, 409]);
+  });
+
   it('valida los datos y responde 400 con los campos con error', async () => {
     ({ app } = await testApp());
     const res = await app.inject({

@@ -47,9 +47,18 @@ export async function authRoutes(app: FastifyInstance, opts: AuthOptions) {
     if (exists) throw new DomainError('conflict', 'Ya existe una cuenta con ese correo');
     const user: PublicUser = { id: shortId(), name: body.name, email: body.email };
     const hash = await hashPassword(body.password, opts.passwordParams);
-    db.prepare(
-      'INSERT INTO users (id, email, name, password_hash, created_at) VALUES (?, ?, ?, ?, ?)',
-    ).run(user.id, user.email, user.name, hash, new Date().toISOString());
+    // Dos registros simultáneos con el mismo correo pasan ambos la comprobación de arriba mientras
+    // corre scrypt; la restricción UNIQUE decide y quien pierde recibe el mismo 409.
+    try {
+      db.prepare(
+        'INSERT INTO users (id, email, name, password_hash, created_at) VALUES (?, ?, ?, ?, ?)',
+      ).run(user.id, user.email, user.name, hash, new Date().toISOString());
+    } catch (err) {
+      if (isUniqueViolation(err)) {
+        throw new DomainError('conflict', 'Ya existe una cuenta con ese correo');
+      }
+      throw err;
+    }
     startSession(reply, user.id);
     return reply.code(201).send(user);
   });
@@ -73,6 +82,12 @@ export async function authRoutes(app: FastifyInstance, opts: AuthOptions) {
   });
 
   app.get('/api/me', async (req) => requireUser(req));
+}
+
+const SQLITE_CONSTRAINT_UNIQUE = 2067;
+
+function isUniqueViolation(err: unknown): boolean {
+  return (err as { errcode?: number } | null)?.errcode === SQLITE_CONSTRAINT_UNIQUE;
 }
 
 export function requireUser(req: FastifyRequest): PublicUser {
