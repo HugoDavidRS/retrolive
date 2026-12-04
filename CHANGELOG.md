@@ -2,6 +2,15 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones con [SemVer](https://semver.org/lang/es/).
 
+## [0.3.0] - 2026-12-04
+
+### Agregado
+
+- Interfaz web en React 19: inicio de sesión, lista de tableros, invitación por enlace y tablero con tres columnas.
+- Reconexión automática con espera exponencial y estado "En vivo / Reconectando".
+- Temporizador visible para todos, avatares de quién está conectado y exportación en Markdown.
+- Pruebas de punta a punta con Playwright y varias personas a la vez.
+
 ## [0.2.0] - 2026-12-04
 
 ### Agregado
@@ -19,5 +28,6 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 - Registro, inicio y cierre de sesión con scrypt y sesiones opacas en cookie `HttpOnly`.
 - Protección CSRF por `Origin`, cabeceras de seguridad y límite de intentos por IP.
 
+[0.3.0]: https://github.com/HugoDavidRS/retrolive/releases/tag/v0.3.0
 [0.2.0]: https://github.com/HugoDavidRS/retrolive/releases/tag/v0.2.0
 [0.1.0]: https://github.com/HugoDavidRS/retrolive/releases/tag/v0.1.0
